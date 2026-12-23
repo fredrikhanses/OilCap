@@ -7,7 +7,7 @@ A pipe game for phones and tablets, in portrait and landscape, in English and Sw
 Lay the pipes in the order you get them and lead the oil from the derrick to the tank before it runs out of pipe.
 
 - **Caps**: up to three per level, for filling the tank, filling enough pipes and passing the gold barrels. Caps raise your rank and open new fields.
-- **Barrels**: your score, and the currency for tool upgrades. Bonuses for gold barrels, crossing your own line and using no hints.
+- **Barrels**: your score, and the currency for tool upgrades. Swapping a laid pipe takes 2.5 seconds; the Pipe swap upgrade cuts that to 0.8. Bonuses for gold barrels, crossing your own line and using no hints.
 - **Hints**: Nudge, Route and Blueprint. Earn them every third level, for three wins in a row, in daily deliveries and after two failed tries.
 - **Levels**: 60 in five fields (rocks, ice, twin wells, sinkholes) and 12 master levels.
 

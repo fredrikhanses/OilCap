@@ -3,9 +3,10 @@ import { T } from './i18n.js';
 import * as S from './store.js';
 import { ROWS, COLS, solve, trace, deal, tally, follow, inside, rng } from './engine.js';
 import { FIELDS, fieldOf, getLevel } from './levels.js';
-import { icon, barrel, TILE, pipe, ghost, goalCap, resultCap } from './art.js';
+import { icon, barrel, TILE, pipe, ghost, goalCap, resultCap, swapping } from './art.js';
 
 const HINT_COST = { nudge: 1, route: 2, blueprint: 3 };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let g = null, root = null, api = null;
 export const game = () => g;
 
@@ -13,7 +14,7 @@ export function start(id) {
   const lv = { ...getLevel(id) }; lv.rocks = [...lv.rocks];
   g = {
     id, lv, cells: {}, queue: [], flow: lv.wells.map(() => 0), wait: lv.wait + (S.unlocked('headstart') ? 5 : 0), hold: 0, run: false, mode: '', sheet: '', over: '', pause: 0,
-    n: S.toolStart(), used: 0, blue: false, fee: 0, ghosts: {}, ring: '', msg: T().msg.first, msgFor: 0, fresh: '', spill: '', result: null
+    n: S.toolStart(), used: 0, blue: false, fee: 0, ghosts: {}, ring: '', msg: T().msg.first, msgFor: 0, fresh: '', swap: null, spill: '', result: null
   };
   for (let i = 0; i < 5; i++) refill();
   const first = FIELDS[fieldOf(id)];
@@ -23,7 +24,9 @@ export function stop() { g = null; root = null; }
 
 const wetSet = () => new Set(g.lv.wells.flatMap((w, i) => trace(g.lv, g.cells, w).chain.slice(0, Math.ceil(g.flow[i])).map(x => x.k)));
 const frozen = k => g.lv.ice.includes(k) && !!g.cells[k];
-const plan = (tries = 24) => solve(g.lv, g.cells, { wet: wetSet(), frozen, tries, rand: rng(g.id) });
+// A pipe on its way in counts as laid when looking for a line, but carries no oil until it is in place.
+const laid = () => g.swap ? { ...g.cells, [g.swap.k]: g.swap.next } : g.cells;
+const plan = (tries = 24) => solve(g.lv, laid(), { wet: wetSet(), frozen, tries, rand: rng(g.id) });
 function refill() { const p = plan(8); g.queue.push(deal(p ? p.pipes.map(x => x.type) : [], g.queue, S.unlocked('goldpipe'))); }
 function say(msg, secs = 3) { g.msg = msg; g.msgFor = secs; }
 
@@ -33,6 +36,7 @@ export function tick(dt) {
   if (g.over) { g.pause -= dt; if (g.pause <= 0) showResult(); return; }
   if (!g.run) return;
   if (g.msgFor > 0 && (g.msgFor -= dt) <= 0) g.msg = '';
+  if (g.swap && (g.swap.left -= dt) <= 0) { g.cells[g.swap.k] = g.swap.next; g.swap = null; }
   if (g.hold > 0) g.hold -= dt;
   else if (g.wait > 0) g.wait -= dt;
   else {
@@ -54,7 +58,7 @@ export function tick(dt) {
   }
   paint();
 }
-function end(how, pause) { g.over = how; g.pause = pause; g.run = false; g.mode = ''; g.ghosts = {}; g.ring = ''; }
+function end(how, pause) { g.over = how; g.pause = pause; g.run = false; g.mode = ''; g.swap = null; g.ghosts = {}; g.ring = ''; }
 
 function score() {
   const t = tally(g.lv, g.cells, g.flow), won = g.over === 'win', clean = won && !g.used ? 30 : 0, ok = [won, t.pipes >= g.lv.goal, t.gold === g.lv.gold.length];
@@ -67,6 +71,7 @@ function showResult() { const s = score(); g.result = { ...s, extra: S.finish(g.
 function tap(k) {
   const m = T().msg, lv = g.lv;
   if (g.over || g.sheet) return;
+  if (g.swap) return say(m.busy, 1);
   if (g.mode === 'blast') {
     if (!lv.rocks.includes(k)) return say(m.pickRock);
     lv.rocks = lv.rocks.filter(x => x !== k); g.mode = ''; g.n.blast--; g.ghosts = {}; g.ring = ''; return say(m.rockGone);
@@ -76,9 +81,12 @@ function tap(k) {
   if (g.mode === 'wrench' && !g.cells[k]) return say(m.pickPipe);
   if (frozen(k)) return say(m.frozen);
   if (g.mode === 'wrench') { delete g.cells[k]; g.mode = ''; g.n.wrench--; return say(m.removed); }
-  if (g.cells[k]) g.fee += 10;
+  const old = g.cells[k], next = g.queue.shift();
   const wasGhost = g.ghosts[k];
-  g.cells[k] = g.queue.shift(); g.fresh = k; g.ring = ''; g.run = true; say('', 0);
+  if (old) { // swapping takes a while, and the line is broken until it is done
+    const secs = S.swapSecs(); g.fee += 10; delete g.cells[k]; g.swap = { k, old, next, left: secs, secs }; g.fresh = '';
+  } else { g.cells[k] = next; g.fresh = k; }
+  g.ring = ''; g.run = true; say('', 0);
   if (wasGhost) delete g.ghosts[k];
   refill();
 }
@@ -105,7 +113,7 @@ function useHint(kind) {
     const q = g.queue[0].t, hit = p.pipes.find(x => x.type === q) || (q === 'X' && p.pipes.find(x => x.type === 'NS' || x.type === 'EW'));
     if (hit) { g.ring = hit.k; g.ghosts[hit.k] = q; say(m.nudge, 8); }
     else {
-      const on = new Set(p.pipes.map(x => x.k)), lv = g.lv, busy = k => lv.wells.includes(k) || k === lv.tank || g.cells[k] || lv.rocks.includes(k) || lv.holes.includes(k) || on.has(k);
+      const on = new Set(p.pipes.map(x => x.k)), lv = g.lv, busy = k => lv.wells.includes(k) || k === lv.tank || laid()[k] || lv.rocks.includes(k) || lv.holes.includes(k) || on.has(k);
       for (let r = 0; r < ROWS && !g.ring; r++) for (let c = COLS - 1; c >= 0 && !g.ring; c--) if (!busy(r + ',' + c)) g.ring = r + ',' + c;
       if (!g.ring) return say(m.noWay, 6);
       say(m.park, 8);
@@ -146,17 +154,18 @@ export function paint() {
   if (!g || !root) return;
   const t = T(), lv = g.lv, s = score(), wet = {};
   const lines = lv.wells.map((w, i) => { const x = trace(lv, g.cells, w); x.chain.forEach((c, n) => { const p = Math.min(1, g.flow[i] - n); if (p > 0) (wet[c.k] = wet[c.k] || []).push({ a: c.a, b: c.b, p }); }); return x; });
-  put(root.querySelector('.status'), g.over ? (s.won ? t.msg.full : t.msg.spill) : g.msgFor > 0 ? g.msg : g.hold > 0 ? t.valveShut(Math.ceil(g.hold)) : g.msg || (lines.every(x => x.done) ? t.msg.connected : g.wait > 0 ? t.startsIn(Math.ceil(g.wait)) : t.msg.flowing));
+  put(root.querySelector('.status'), g.over ? (s.won ? t.msg.full : t.msg.spill) : g.msgFor > 0 ? g.msg : g.swap ? t.swapping(Math.ceil(g.swap.left)) : g.hold > 0 ? t.valveShut(Math.ceil(g.hold)) : g.msg || (lines.every(x => x.done) ? t.msg.connected : g.wait > 0 ? t.startsIn(Math.ceil(g.wait)) : t.msg.flowing));
   put(root.querySelector('.score'), '' + s.total);
   const vals = [s.won ? t.done : t.notYet, t.nOf(s.pipes, lv.goal), t.nOf(s.gold, lv.gold.length)];
   root.querySelectorAll('.goal').forEach((el, i) => put(el, goalCap(s.ok[i], 40) + `<div><b>${vals[i]}</b><div>${t.goals[i]}</div></div>`));
   root.querySelectorAll('.cell').forEach(el => {
-    const k = el.dataset.k, c = g.cells[k], gh = g.ghosts[k], rock = lv.rocks.includes(k), ice = lv.ice.includes(k), gold = lv.gold.includes(k), well = lv.wells.includes(k), tank = k === lv.tank, hole = lv.holes.includes(k);
+    const k = el.dataset.k, sw = g.swap && g.swap.k === k ? g.swap : null, c = g.cells[k] || (sw && sw.next), gh = g.ghosts[k], rock = lv.rocks.includes(k), ice = lv.ice.includes(k), gold = lv.gold.includes(k), well = lv.wells.includes(k), tank = k === lv.tank, hole = lv.holes.includes(k);
     const what = well ? t.cells.well : tank ? t.cells.tank : rock ? t.cells.rock : hole ? t.cells.hole : c ? (c.g ? t.goldPipe : '') + t.pipes[c.t] : gold ? t.cells.gold : ice ? t.cells.ice : t.cells.empty;
     const [r, col] = k.split(','), label = t.cell(+r + 1, +col + 1, (gh && (!c || c.t !== gh) ? t.cells.here + t.pipes[gh] + ', ' : '') + what);
     if (el._l !== label) { el._l = label; el.setAttribute('aria-label', label); }
-    put(el, (ice ? TILE.ice : '') + (gold ? TILE.gold : '') + (rock ? TILE.rock : '') + (hole ? TILE.hole : '') + (c ? pipe(c, wet[k]) : '') + (c && ice ? TILE.frost : '') + (gh && !(c && c.t === gh) ? ghost(gh) : '') +
+    put(el, (ice ? TILE.ice : '') + (gold ? TILE.gold : '') + (rock ? TILE.rock : '') + (hole ? TILE.hole : '') + (sw ? swapping(sw.old, sw.next, 1 - sw.left / sw.secs, calm.matches) : c ? pipe(c, wet[k]) : '') + (c && ice ? TILE.frost : '') + (gh && !(c && c.t === gh) ? ghost(gh) : '') +
       (well ? TILE.well : '') + (tank ? TILE.tank : '') + (g.ring === k && !gh ? TILE.ring : '') + (g.spill === k ? TILE.spill : ''));
+    el.classList.toggle('swap', !!sw);
     el.classList.toggle('pop', g.fresh === k && !wet[k]);
   });
   root.querySelectorAll('.q').forEach((el, i) => put(el, pipe(g.queue[i], [], '-12 -12 124 124')));

@@ -23,17 +23,17 @@ const en = {
   rankReached: 'Rank reached', rankNow: 'Current rank', rankLocked: 'Rank locked',
   daily: n => 'Daily delivery, day ' + n, dailyNote: 'Miss a day and you keep your place', collected: 'Collected', collect: (n, u) => 'Collect ' + (u === 'barrels' ? n : n + ' ' + en.unit(n, u)), day: n => 'Day ' + n,
   unit: (n, u) => ({ barrels: 'barrels', hints: n === 1 ? 'hint' : 'hints', valve: 'valve' })[u],
-  upgrade: 'Upgrade your tools', steps: { valve: n => n + ' s stop', wrench: n => n + ' a level', blast: n => n + ' a level' }, maxed: s => s + ', fully upgraded', max: 'Max', price: n => n + ' barrels',
+  upgrade: 'Upgrade your tools', steps: { valve: n => n + ' s stop', wrench: n => n + ' a level', blast: n => n + ' a level', swap: n => n + ' s a swap' }, maxed: s => s + ', fully upgraded', max: 'Max', price: n => n + ' barrels',
   buyFor: (t, n) => 'Upgrade ' + t + ' for ' + n + ' barrels', unlocksAt: r => 'Unlocks at ' + r, active: 'Active', extraSecs: '5 s longer before the oil',
   earn: 'Earn on the board', goldBarrel: 'Gold barrel', crosses: 'Oil crosses itself', noHints: 'No hints used', streakHint: 'Hint for 3 wins in a row', eachPipe: 'Each pipe filled', bonusesHere: 'Bonuses here',
   goals: ['Fill the tank', 'Pipes filled', 'Gold barrels'], done: 'Done', notYet: 'Not yet', nOf: (a, b) => a + ' of ' + b, layNow: 'Lay now',
-  tools: { hint: 'Hint', valve: 'Valve', wrench: 'Wrench', blast: 'Blast' },
+  tools: { hint: 'Hint', valve: 'Valve', wrench: 'Wrench', blast: 'Blast', swap: 'Pipe swap' },
   msg: {
     first: 'Tap a square to lay a pipe', pickRock: 'Pick a rock to blast', rockGone: 'Rock cleared', wet: 'Oil is already in that pipe', pickPipe: 'Pick a pipe to remove', removed: 'Pipe removed', frozen: 'That pipe is frozen',
     follow: 'Follow the blue pipes', nudge: 'Lay it on the blue square', park: 'Not needed. Park it on the red square', noWay: 'No way through from here. No hint spent', wrench: 'Tap a dry pipe to remove it', blast: 'Tap a rock to blast it',
-    full: 'Tank full', spill: 'The oil spilled', connected: 'Connected! Filling up', flowing: 'Oil is flowing', valveEarly: 'Lay a pipe first'
+    full: 'Tank full', spill: 'The oil spilled', connected: 'Connected! Filling up', flowing: 'Oil is flowing', valveEarly: 'Lay a pipe first', busy: 'Wait, swapping a pipe'
   },
-  valveShut: n => 'Valve shut: ' + n + ' s', startsIn: n => 'Oil starts in ' + n + ' s',
+  swapping: n => 'Swapping pipe: ' + n + ' s', valveShut: n => 'Valve shut: ' + n + ' s', startsIn: n => 'Oil starts in ' + n + ' s',
   hintTitle: 'Need a hint?', hintLead: n => 'The oil waits while you choose. You have <b>' + n + (n === 1 ? ' hint' : ' hints') + '</b>.', hintFoot: 'Earn a hint every 3 levels and in daily deliveries. Two failed tries in a row gives you a free one.',
   hints: { nudge: ['Nudge', 'The best square for the pipe in your hand.'], route: ['Route', 'The next four squares of a good line.'], blueprint: ['Blueprint', 'The whole line to the tank. Limits you to 2 caps.'] },
   won: 'Capped!', lost: 'Blowout!', result: 'Result', capsEarned: n => n + ' of 3 caps earned', rowPipes: n => n + (n === 1 ? ' pipe filled' : ' pipes filled'), rowGold: n => n + (n === 1 ? ' gold barrel' : ' gold barrels'), rowCross: 'Oil crossed itself', rowFee: 'Pipes replaced', rowTotal: 'Barrels earned',
@@ -67,17 +67,17 @@ const sv = {
   rankReached: 'Uppnådd titel', rankNow: 'Nuvarande titel', rankLocked: 'Låst titel',
   daily: n => 'Dagens leverans, dag ' + n, dailyNote: 'Missar du en dag behåller du din plats', collected: 'Hämtad', collect: (n, u) => 'Hämta ' + (u === 'barrels' ? n : n + ' ' + sv.unit(n, u)), day: n => 'Dag ' + n,
   unit: (n, u) => ({ barrels: 'fat', hints: 'tips', valve: 'ventil' })[u],
-  upgrade: 'Uppgradera verktygen', steps: { valve: n => n + ' s stopp', wrench: n => n + ' per nivå', blast: n => n + ' per nivå' }, maxed: s => s + ', fullt uppgraderad', max: 'Max', price: n => n + ' fat',
+  upgrade: 'Uppgradera verktygen', steps: { valve: n => n + ' s stopp', wrench: n => n + ' per nivå', blast: n => n + ' per nivå', swap: n => String(n).replace('.', ',') + ' s per byte' }, maxed: s => s + ', fullt uppgraderad', max: 'Max', price: n => n + ' fat',
   buyFor: (t, n) => 'Uppgradera ' + t + ' för ' + n + ' fat', unlocksAt: r => 'Låses upp vid ' + r, active: 'Aktivt', extraSecs: '5 s längre innan oljan',
   earn: 'Tjäna på spelplanen', goldBarrel: 'Guldfat', crosses: 'Oljan korsar sig själv', noHints: 'Inga tips använda', streakHint: 'Tips för 3 vinster i rad', eachPipe: 'Varje fyllt rör', bonusesHere: 'Bonusar här',
   goals: ['Fyll tanken', 'Fyllda rör', 'Guldfat'], done: 'Klart', notYet: 'Inte än', nOf: (a, b) => a + ' av ' + b, layNow: 'Lägg nu',
-  tools: { hint: 'Tips', valve: 'Ventil', wrench: 'Skiftnyckel', blast: 'Spräng' },
+  tools: { hint: 'Tips', valve: 'Ventil', wrench: 'Skiftnyckel', blast: 'Spräng', swap: 'Rörbyte' },
   msg: {
     first: 'Tryck på en ruta för att lägga ett rör', pickRock: 'Välj en sten att spränga', rockGone: 'Stenen är borta', wet: 'Det finns redan olja i röret', pickPipe: 'Välj ett rör att ta bort', removed: 'Röret är borta', frozen: 'Röret har frusit fast',
     follow: 'Följ de blå rören', nudge: 'Lägg det på den blå rutan', park: 'Behövs inte. Lägg det på den röda rutan', noWay: 'Ingen väg fram härifrån. Inget tips dras', wrench: 'Tryck på ett torrt rör för att ta bort det', blast: 'Tryck på en sten för att spränga den',
-    full: 'Tanken är full', spill: 'Oljan läckte ut', connected: 'Ihopkopplat! Tanken fylls', flowing: 'Oljan rinner', valveEarly: 'Lägg ett rör först'
+    full: 'Tanken är full', spill: 'Oljan läckte ut', connected: 'Ihopkopplat! Tanken fylls', flowing: 'Oljan rinner', valveEarly: 'Lägg ett rör först', busy: 'Vänta, ett rör byts ut'
   },
-  valveShut: n => 'Ventilen är stängd: ' + n + ' s', startsIn: n => 'Oljan startar om ' + n + ' s',
+  swapping: n => 'Byter rör: ' + n + ' s', valveShut: n => 'Ventilen är stängd: ' + n + ' s', startsIn: n => 'Oljan startar om ' + n + ' s',
   hintTitle: 'Vill du ha tips?', hintLead: n => 'Oljan väntar medan du väljer. Du har <b>' + n + ' tips</b>.', hintFoot: 'Du får ett tips var tredje nivå och i dagens leverans. Två misslyckade försök i rad ger ett gratis.',
   hints: { nudge: ['Knuff', 'Bästa rutan för röret du håller i.'], route: ['Rutt', 'De fyra nästa rutorna på en bra ledning.'], blueprint: ['Ritning', 'Hela ledningen till tanken. Ger högst 2 lock.'] },
   won: 'Locket på!', lost: 'Utblåsning!', result: 'Resultat', capsEarned: n => n + ' av 3 lock', rowPipes: n => n + (n === 1 ? ' fyllt rör' : ' fyllda rör'), rowGold: n => n + ' guldfat', rowCross: 'Oljan korsade sig själv', rowFee: 'Utbytta rör', rowTotal: 'Intjänade fat',

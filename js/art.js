@@ -31,10 +31,31 @@ export const TILE = {
 };
 export const ghost = t => tile('<rect x="5" y="5" width="90" height="90" rx="12" fill="#CDEBF0" stroke="#0B6F80" stroke-width="6"/>' + pairs(t).map(([a, b]) => p(seg(a, b), '#0B6F80', 22, 'stroke-dasharray="12 7"')).join(''));
 
+// Swapping a pipe. p runs 0 to 1: wrench the old pipe loose, a puff of dust, then the new one drops in.
+export function swapping(old, next, p, calm) {
+  const layer = (css, html) => `<span class="fx" style="${css}">${html}</span>`, clamp = x => Math.max(0, Math.min(1, x));
+  let out = '';
+  if (p < .5) {
+    const q = p / .5, shake = calm ? 0 : Math.sin(q * 34) * (3 + 7 * q), size = calm ? 1 : 1 - .45 * clamp((q - .7) / .3);
+    out += layer(`transform:rotate(${shake.toFixed(1)}deg) scale(${size.toFixed(2)})`, pipe(old));
+    const turn = calm ? 0 : -50 + 100 * ((q * 3) % 1);
+    out += tile(`<g transform="rotate(${turn.toFixed(1)} 50 50) translate(14 14) scale(3)" stroke-linejoin="round"><path d="${ICON.wrench}" fill="#F7B52C" stroke="#06303A" stroke-width="2"/></g>`);
+  } else {
+    const q = clamp((p - .5) / .42), back = 1 + 2.7 * (q - 1) ** 3 + 1.7 * (q - 1) ** 2, size = calm ? 1 : 1.6 - .6 * back;
+    out += layer(`opacity:${clamp(q * 3).toFixed(2)};transform:scale(${size.toFixed(2)})`, pipe(next));
+  }
+  const puff = (p - .38) / .37;
+  if (!calm && puff > 0 && puff < 1) {
+    const far = 12 + 34 * Math.sqrt(puff), r = 17 * (1 - puff * .55);
+    out += tile(`<g fill="#FFF1C9" stroke="#8E4A2E" stroke-width="3" opacity="${(1 - puff ** 3).toFixed(2)}">` + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle cx="${(50 + far * Math.cos(i * .785)).toFixed(1)}" cy="${(50 + far * Math.sin(i * .785)).toFixed(1)}" r="${(i % 2 ? r : r * .75).toFixed(1)}"/>`).join('') + '</g>');
+  }
+  return out + tile(`<rect x="5" y="5" width="90" height="90" rx="12" fill="none" stroke="#06303A" stroke-width="9" opacity=".25"/><rect x="5" y="5" width="90" height="90" rx="12" fill="none" stroke="#C92A20" stroke-width="7" pathLength="1" stroke-dasharray="${p.toFixed(3)} 2"/>`);
+}
+
 export const ICON = {
   hint: 'M9 18h6M10 21.500h4M12 2.500a6.500 6.500 0 0 0-4 11.600c.7.600 1 1.200 1 2h6c0-.8.3-1.400 1-2a6.500 6.500 0 0 0-4-11.600Z', valve: 'M3 21v-6h18v6M12 15V8M5 8h14M5 5v6M19 5v6',
   wrench: 'M20.500 6.500a5 5 0 0 1-6.700 5.700L7 19.500a2 2 0 0 1-3-3l7.300-6.800a5 5 0 0 1 5.700-6.700L14 6l1 3 3 1Z', blast: 'M4 14a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15.500 8.500 18 6c1-1 2-1 3 0M20 2.500v.1M22.500 9v.1',
-  headstart: 'M12 7v6l4 2M12 4a9 9 0 1 0 .1 0M9 1.500h6', map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15', career: 'M3 17h18M5 17v-3a7 7 0 0 1 14 0v3M10 7.500V5h4v2.500M10 7.500V12M14 7.500V12',
+  swap: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', headstart: 'M12 7v6l4 2M12 4a9 9 0 1 0 .1 0M9 1.500h6', map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15', career: 'M3 17h18M5 17v-3a7 7 0 0 1 14 0v3M10 7.500V5h4v2.500M10 7.500V12M14 7.500V12',
   bonuses: 'M3 11h18v10H3ZM2 7h20v4H2ZM12 7v14M12 7C8 7 6 2 9 2s3 5 3 5 0-5 3-5 1 5-3 5Z', close: 'M5 5l14 14M19 5 5 19', left: 'M15 4 7 12l8 8', right: 'M9 4l8 8-8 8', lock: 'M5 11h14v10H5ZM8 11V8a4 4 0 0 1 8 0v3',
   gear: 'M3 7h8M19 7h2M3 17h2M13 17h8M15 4a3 3 0 1 0 .01 0M9 14a3 3 0 1 0 .01 0'
 };

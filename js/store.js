@@ -6,11 +6,11 @@ export const RANKS = [
   { id: 'roughneck', at: 0, gift: 'wrench' }, { id: 'derrickhand', at: 15, gift: 'valve' }, { id: 'driller', at: 36, gift: 'blast' },
   { id: 'toolpusher', at: 70, gift: 'headstart' }, { id: 'rigboss', at: 110, gift: 'goldpipe' }, { id: 'baron', at: 150, gift: 'master' }
 ];
-export const UPGRADES = { valve: { steps: [10, 12, 15], cost: 400 }, wrench: { steps: [3, 4, 5], cost: 600 }, blast: { steps: [1, 2], cost: 900 } };
+export const UPGRADES = { valve: { steps: [10, 12, 15], cost: 400 }, wrench: { steps: [3, 4, 5], cost: 600 }, blast: { steps: [1, 2], cost: 900 }, swap: { steps: [2.5, 1.6, 0.8], cost: 300 } };
 export const DAILY = [[40, 'barrels'], [1, 'hints'], [60, 'barrels'], [80, 'barrels'], [1, 'valve'], [100, 'barrels'], [3, 'hints']];
 export const VALVE_USES = 2;
 
-const fresh = () => ({ caps: {}, bank: 0, hints: 3, lv: { valve: 0, wrench: 0, blast: 0 }, spareValves: 0, streak: 0, fails: 0, day: 0, lastDay: '', intro: {} });
+const fresh = () => ({ caps: {}, bank: 0, hints: 3, lv: { valve: 0, wrench: 0, blast: 0, swap: 0 }, spareValves: 0, streak: 0, fails: 0, day: 0, lastDay: '', intro: {} });
 const wasSwedish = () => /^sv/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
 
 export let save = { lang: wasSwedish() ? 'sv' : 'en', ...fresh() };
@@ -47,10 +47,12 @@ export const toolStart = () => ({
   blast: unlocked('blast') ? UPGRADES.blast.steps[save.lv.blast] : 0
 });
 export const valveSecs = () => UPGRADES.valve.steps[save.lv.valve];
+export const swapSecs = () => UPGRADES.swap.steps[save.lv.swap];
 
 export function upgradeInfo(id) {
   const u = UPGRADES[id], lv = save.lv[id], max = lv >= u.steps.length - 1, price = u.cost * (lv + 1);
-  return { lv, max, price, steps: u.steps, open: unlocked(id), can: unlocked(id) && !max && save.bank >= price };
+  const open = !RANKS.some(r => r.gift === id) || unlocked(id); // pipe swap needs no rank
+  return { lv, max, price, steps: u.steps, open, can: open && !max && save.bank >= price };
 }
 export function buy(id) {
   const u = upgradeInfo(id); if (!u.can) return false;
