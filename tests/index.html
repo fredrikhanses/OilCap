@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Oil Cap tests</title>
+<pre id="out">running</pre>
+<script type="module">
+import { solve, trace, tally, inside, deal, rng, TYPES } from '../js/engine.js';
+import { getLevel, LEVELS } from '../js/levels.js';
+import { LANGS } from '../js/i18n.js';
+const log = []; let bad = 0;
+const ok = (c, s) => { if (!c) { bad++; log.push('FAIL ' + s); } };
+const t0 = performance.now(); let slow = 0;
+// ?from=1&to=36 tests a part of the levels, so parts can run side by side.
+const q0 = new URLSearchParams(location.search), from = +q0.get('from') || 1, to = +q0.get('to') || LEVELS;
+for (let id = from; id <= to; id++) {
+  const t1 = performance.now(), lv = getLevel(id); slow = Math.max(slow, performance.now() - t1);
+  const all = [...lv.wells, lv.tank, ...lv.rocks, ...lv.gold, ...lv.holes];
+  ok(new Set(all).size === all.length, id + ': squares overlap'); ok(all.every(inside), id + ': outside');
+  // Laying the solver's own line has to earn every cap.
+  const s = solve(lv, {}, { tries: 60, rand: rng(3) }), cells = {};
+  ok(s && s.full, id + ': no full solution');
+  s.pipes.forEach(p => { cells[p.k] = { t: p.type }; });
+  const lines = lv.wells.map(w => trace(lv, cells, w));
+  ok(lines.every(l => l.done), id + ': line does not reach the tank');
+  const t = tally(lv, cells, lines.map(l => l.chain.length));
+  ok(t.pipes >= lv.goal, id + ': too few pipes ' + t.pipes + '/' + lv.goal); ok(t.gold === lv.gold.length, id + ': barrels');
+  // A simple player with real queues: lay what fits, otherwise park it on a free square.
+  const rand = rng(id); let wins = 0;
+  for (let g = 0; g < 5; g++) {
+    const c = {}, q = []; const need = () => (solve(lv, c, { tries: 8, rand: rng(id) }) || { pipes: [] }).pipes;
+    while (q.length < 5) q.push(deal(need().map(p => p.type), q, false, rand));
+    for (let n = 0; n < 90; n++) {
+      if (lv.wells.every(w => trace(lv, c, w).done)) { wins++; break; }
+      const p = need(), hit = p.find(x => x.type === q[0].t), busy = new Set([...all.filter(k => !lv.gold.includes(k)), ...Object.keys(c), ...p.map(x => x.k)]);
+      let k = hit && hit.k; if (!k) for (let i = 0; i < 56 && !k; i++) { const x = (i / 7 | 0) + ',' + (i % 7); if (!busy.has(x) && !lv.ice.includes(x)) k = x; }
+      if (k) c[k] = q[0]; q.shift(); q.push(deal(need().map(x => x.type), q, false, rand));
+    }
+  }
+  ok(wins >= 3, id + ': simple player won ' + wins + '/5');
+}
+const same = (a, b, path) => { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { ok(typeof a[k] === typeof b[k], 'text differs: ' + path + k); if (a[k] && typeof a[k] === 'object') same(a[k], b[k] || {}, path + k + '.'); } };
+same(LANGS.en, LANGS.sv, '');
+// Sinkholes keep direction, crossovers count twice.
+const lv = { wells: ['0,0'], tank: '7,6', rocks: [], gold: [], holes: ['2,0', '4,3'], ice: [], goal: 1 };
+ok(trace(lv, { '1,0': { t: 'NS' }, '5,3': { t: 'NS' } }, '0,0').chain.map(x => x.k).join() === '1,0,5,3', 'sinkhole');
+const loop = { '1,0': { t: 'NS' }, '2,0': { t: 'X' }, '3,0': { t: 'NE' }, '3,1': { t: 'NW' }, '2,1': { t: 'SW' } };
+ok(tally({ ...lv, holes: [] }, loop, [6]).cross === 1, 'crossover');
+document.getElementById('out').textContent = (bad ? bad + ' FAILED\n' : 'ALL PASSED\n') + log.join('\n') + `\nLevels ${from} to ${to}, slowest board ${slow.toFixed(0)} ms, total ${(performance.now() - t0).toFixed(0)} ms`;
+</script>
